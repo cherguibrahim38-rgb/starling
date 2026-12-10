@@ -1,12 +1,6 @@
-//! Switching what an instance plays (Edit's kinds, the mockup's `InstanceModal` for an existing
-//! instance): Horizon, or Minecraft: Java Edition of one version with or without a loader. Only
-//! its entry in `instances.json` changes. Its folder, with its worlds, mods and options, is never
-//! touched, and a Java instance's own settings (memory, Java, arguments, window) are put aside
-//! while it plays Horizon, to come back with Java.
 use super::*;
 use crate::loaders::Loader;
 
-/// What an instance plays.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Plays {
     Horizon,
@@ -17,7 +11,6 @@ pub enum Plays {
 }
 
 impl Plays {
-    /// What `instance` plays now.
     pub fn of(instance: &Instance) -> Plays {
         match &instance.java {
             None => Plays::Horizon,
@@ -28,7 +21,6 @@ impl Plays {
         }
     }
 
-    /// The Minecraft version its worlds are saved by; `horizon` is the one Horizon plays.
     fn minecraft<'a>(&'a self, horizon: &'a str) -> &'a str {
         match self {
             Plays::Horizon => horizon,
@@ -36,7 +28,6 @@ impl Plays {
         }
     }
 
-    /// Whose mods it loads: Horizon's, a loader's, or none (Vanilla).
     fn mods_for(&self) -> Option<(&'static str, &'static str)> {
         match self {
             Plays::Horizon => Some(("horizon", "Horizon")),
@@ -44,7 +35,6 @@ impl Plays {
         }
     }
 
-    /// Whether it loads mods made for `id` (a Quilt instance takes Fabric's too).
     fn loads(&self, id: &str) -> bool {
         match (self, self.mods_for()) {
             (Plays::Horizon, _) => id == "horizon",
@@ -54,20 +44,14 @@ impl Plays {
     }
 }
 
-/// Something in an instance's folder that a switch keeps on disk but can't keep working, for the
-/// player to read before it applies.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unkept {
-    /// `count` mods made for `made_for` (Horizon, Fabric…), which the new game doesn't load.
     Mods { count: usize, made_for: String },
-    /// `count` mods made for Minecraft `from`: some may not load in `to`.
     ModsVersion {
         count: usize,
         from: String,
         to: String,
     },
-    /// `count` worlds saved by Minecraft `from`: `to` upgrades them for good, or, older, can't
-    /// open them.
     Worlds {
         count: usize,
         from: String,
@@ -75,7 +59,6 @@ pub enum Unkept {
     },
 }
 
-/// What switching `instance` to `to` can't keep. `horizon`: the Minecraft version Horizon plays.
 pub fn unkept(instance: &Instance, to: &Plays, horizon: &str) -> Vec<Unkept> {
     let from = Plays::of(instance);
     let mut out = Vec::new();
@@ -106,8 +89,6 @@ pub fn unkept(instance: &Instance, to: &Plays, horizon: &str) -> Vec<Unkept> {
     out
 }
 
-/// The mods in `home`: a Horizon instance's content and native `.hmod` packages, a Java
-/// one's jars, on or off.
 fn mod_files(home: &Path, horizon: bool) -> usize {
     let count = |dir: &str, ext: &dyn Fn(&str) -> bool| {
         fs::read_dir(home.join(dir)).map_or(0, |d| {
@@ -127,7 +108,6 @@ fn mod_files(home: &Path, horizon: bool) -> usize {
     }
 }
 
-/// The worlds in `home`'s `saves`.
 fn worlds_in(home: &Path) -> usize {
     fs::read_dir(home.join("saves")).map_or(0, |d| {
         d.flatten()
@@ -136,8 +116,6 @@ fn worlds_in(home: &Path) -> usize {
     })
 }
 
-/// Switches what the instance `query` plays. Only an instance made in the launcher can: the
-/// game's home and modpacks play what they were made with.
 pub fn switch(query: &str, to: Plays) -> Result<Instance, String> {
     switch_in(&backend::game_home(), &backend::data_dir(), query, to)
 }
@@ -166,7 +144,9 @@ pub(super) fn switch_in(
                 .unwrap_or_default();
             java.minecraft = minecraft;
             java.loader = loader;
-            m.java = Some(java);
+            m.java_kept = Some(java);
+            m.java = None;
         }
     })
-}
+    }
+        
