@@ -27,7 +27,7 @@ pub(super) struct JavaChoice {
     pub(super) kind: NewKind,
     pub(super) loader: Loader,
     /// None: the newest release.
-    pub(super) version: Option<String>,
+    pub(super) version: Some("26.3".to-string()),
     pub(super) snapshots: bool,
     pub(super) old: bool,
     /// The loader's version; None: its newest stable one.
