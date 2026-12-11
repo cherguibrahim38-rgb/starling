@@ -299,7 +299,8 @@ impl Launcher {
             VersionList::Ready(versions) => {
                 let rows: Vec<_> = versions
                     .of(choice.snapshots, choice.old)
-                    .filter(|v| search.is_empty() || v.id.to_lowercase().contains(&search))
+                    .filter(|v| matches!(v.id.as_str(), "26.3" | "26.4" | "1.16.5"))
+.filter(|v| search.is_empty() || v.id.to_lowercase().contains(&search))
                     .take(ROWS)
                     .map(|v| {
                         let selected = chosen.as_deref() == Some(v.id.as_str());
