@@ -63,7 +63,7 @@ impl Default for JavaChoice {
         JavaChoice {
             kind: NewKind::Horizon,
             loader: Loader::Fabric,
-            version: None,
+            version: Some("26.3".to_string()),
             snapshots: false,
             old: false,
             loader_version: None,
